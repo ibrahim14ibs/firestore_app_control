@@ -526,5 +526,299 @@ void main() {
 
       await cubit.close();
     });
+
+    testWidgets(
+        'Maintenance route via navigatorKey intercepts back press and layers exit dialog above it',
+        (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final cubit = AppControlCubit(
+        dataSource: fakeDataSource,
+        overrideVersion: '1.0.0',
+      );
+      final backReasons = <AppControlBackReason>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          builder: (context, child) => FirestoreAppControl(
+            cubit: cubit,
+            navigatorKey: navigatorKey,
+            onBackAttempt: (routeContext, reason) {
+              backReasons.add(reason);
+              showDialog<void>(
+                context: routeContext,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Exit App?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Stay'),
+                    ),
+                  ],
+                ),
+              );
+            },
+            child: child!,
+          ),
+          home: const Scaffold(body: Center(child: Text('Normal App Body'))),
+        ),
+      );
+
+      await cubit.init();
+      fakeDataSource.emit(makeConfig(maintenance: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultMaintenanceView), findsOneWidget);
+      expect(find.text('Normal App Body'), findsNothing);
+
+      // Simulate Android back button press.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(backReasons, [AppControlBackReason.maintenance]);
+      expect(find.text('Exit App?'), findsOneWidget);
+
+      // Exit dialog must be interactive above maintenance screen.
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Exit App?'), findsNothing);
+      expect(find.byType(DefaultMaintenanceView), findsOneWidget);
+
+      // Turning off maintenance removes the control route cleanly.
+      fakeDataSource.emit(makeConfig(maintenance: false));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultMaintenanceView), findsNothing);
+      expect(find.text('Normal App Body'), findsOneWidget);
+
+      await cubit.close();
+    });
+
+    testWidgets(
+        'Force update dialog route via navigatorKey intercepts back press and shows exit dialog above it',
+        (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final cubit = AppControlCubit(
+        dataSource: fakeDataSource,
+        overrideVersion: '1.0.0',
+      );
+      final backReasons = <AppControlBackReason>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          builder: (context, child) => FirestoreAppControl(
+            cubit: cubit,
+            navigatorKey: navigatorKey,
+            forceUpdateDisplayMode: AppControlDisplayMode.dialog,
+            onBackAttempt: (routeContext, reason) {
+              backReasons.add(reason);
+              showDialog<void>(
+                context: routeContext,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Confirm Exit'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
+              );
+            },
+            child: child!,
+          ),
+          home: const Scaffold(body: Center(child: Text('Normal App Body'))),
+        ),
+      );
+
+      await cubit.init();
+      fakeDataSource.emit(makeConfig(minVersion: '2.0.0'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultForceUpdateDialog), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(backReasons, [AppControlBackReason.forceUpdate]);
+      expect(find.text('Confirm Exit'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Confirm Exit'), findsNothing);
+      expect(find.byType(DefaultForceUpdateDialog), findsOneWidget);
+
+      await cubit.close();
+    });
+
+    testWidgets(
+        'Optional update route via navigatorKey dismisses on back press when onBackAttempt is null',
+        (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final cubit = AppControlCubit(
+        dataSource: fakeDataSource,
+        overrideVersion: '1.0.0',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          builder: (context, child) => FirestoreAppControl(
+            cubit: cubit,
+            navigatorKey: navigatorKey,
+            child: child!,
+          ),
+          home: const Scaffold(body: Center(child: Text('Normal App Body'))),
+        ),
+      );
+
+      await cubit.init();
+      fakeDataSource.emit(makeConfig(minVersion: '1.0.0', latestVersion: '2.0.0'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultOptionalUpdateDialog), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultOptionalUpdateDialog), findsNothing);
+      expect(find.text('Normal App Body'), findsOneWidget);
+      expect(cubit.state, isA<AppControlNormal>());
+
+      await cubit.close();
+    });
+
+    testWidgets(
+        'Optional update route via navigatorKey invokes onBackAttempt when callback is provided',
+        (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final cubit = AppControlCubit(
+        dataSource: fakeDataSource,
+        overrideVersion: '1.0.0',
+      );
+      final backReasons = <AppControlBackReason>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          builder: (context, child) => FirestoreAppControl(
+            cubit: cubit,
+            navigatorKey: navigatorKey,
+            optionalUpdateDisplayMode: OptionalUpdateDisplayMode.fullScreen,
+            onBackAttempt: (routeContext, reason) {
+              backReasons.add(reason);
+              showDialog<void>(
+                context: routeContext,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Skip Update?'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Keep Viewing'),
+                    ),
+                  ],
+                ),
+              );
+            },
+            child: child!,
+          ),
+          home: const Scaffold(body: Center(child: Text('Normal App Body'))),
+        ),
+      );
+
+      await cubit.init();
+      fakeDataSource.emit(makeConfig(minVersion: '1.0.0', latestVersion: '2.0.0'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultOptionalUpdateView), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(backReasons, [AppControlBackReason.optionalUpdate]);
+      expect(find.text('Skip Update?'), findsOneWidget);
+
+      await tester.tap(find.text('Keep Viewing'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DefaultOptionalUpdateView), findsOneWidget);
+
+      // Explicit dismiss still works without triggering onBackAttempt again.
+      await tester.tap(find.text('Later, Continue to App'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultOptionalUpdateView), findsNothing);
+      expect(find.text('Normal App Body'), findsOneWidget);
+      expect(backReasons.length, 1);
+
+      await cubit.close();
+    });
+
+    testWidgets(
+        'Optional update SnackBar stays non-blocking even when navigatorKey is provided',
+        (tester) async {
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final cubit = AppControlCubit(
+        dataSource: fakeDataSource,
+        overrideVersion: '1.0.0',
+      );
+      final backReasons = <AppControlBackReason>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigatorKey,
+          builder: (context, child) => FirestoreAppControl(
+            cubit: cubit,
+            navigatorKey: navigatorKey,
+            optionalUpdateDisplayMode: OptionalUpdateDisplayMode.snackBar,
+            onBackAttempt: (_, reason) => backReasons.add(reason),
+            child: child!,
+          ),
+          home: const Scaffold(body: Center(child: Text('Normal App Body'))),
+        ),
+      );
+
+      await cubit.init();
+      fakeDataSource.emit(makeConfig(minVersion: '1.0.0', latestVersion: '2.0.0'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultOptionalUpdateSnackBar), findsOneWidget);
+      expect(find.text('Normal App Body'), findsOneWidget);
+      expect(backReasons, isEmpty);
+
+      await cubit.close();
+    });
+
+    testWidgets(
+        'Falls back to inline overlay if navigatorKey is not attached to MaterialApp',
+        (tester) async {
+      final unattachedKey = GlobalKey<NavigatorState>();
+      final cubit = AppControlCubit(
+        dataSource: fakeDataSource,
+        overrideVersion: '1.0.0',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => FirestoreAppControl(
+            cubit: cubit,
+            navigatorKey: unattachedKey,
+            child: child!,
+          ),
+          home: const Scaffold(body: Center(child: Text('Normal App Body'))),
+        ),
+      );
+
+      await cubit.init();
+      fakeDataSource.emit(makeConfig(maintenance: true));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DefaultMaintenanceView), findsOneWidget);
+      expect(find.text('Normal App Body'), findsNothing);
+
+      await cubit.close();
+    });
   });
 }

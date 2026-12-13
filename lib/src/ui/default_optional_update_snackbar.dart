@@ -168,7 +168,9 @@ class DefaultOptionalUpdateSnackBar extends StatelessWidget {
             IconButton(
               icon: Icon(Icons.close_rounded, size: 20, color: Colors.grey.shade600),
               onPressed: onDismiss,
-              tooltip: isArabic ? 'إغلاق' : 'Close',
+              tooltip: Overlay.maybeOf(context) != null
+                  ? (isArabic ? 'إغلاق' : 'Close')
+                  : null,
               splashRadius: 18,
               constraints: const BoxConstraints(),
               padding: const EdgeInsets.all(4),

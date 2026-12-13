@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 1.2.0
+
+### Added
+- **Navigator Route Integration (`navigatorKey`)**:
+  - When `navigatorKey` is provided and attached to `MaterialApp` / `Router`, maintenance, force update, and optional update (`dialog` / `fullScreen`) interfaces are now pushed as actual routes (`PageRouteBuilder` / `RawDialogRoute`) inside the application's `Navigator` instead of a parent overlay `Stack`.
+  - Allows app-level dialogs (such as an exit confirmation dialog) to render above active maintenance or force update UI.
+  - `OptionalUpdateDisplayMode.snackBar` is inserted into `navigatorKey.currentState?.overlay` via `OverlayEntry` so it remains non-blocking while retaining full `Overlay` / `Tooltip` support.
+  - Automatically removes active control routes when the Firestore state transitions back to normal or changes display mode, and falls back safely to inline overlay rendering when `navigatorKey` is omitted or unattached.
+- **Back Navigation Interception (`onBackAttempt`)**:
+  - Added `AppControlBackReason` enum (`maintenance`, `forceUpdate`, `optionalUpdate`) and `AppControlBackAttemptCallback` typedef.
+  - Added optional `onBackAttempt` callback to `FirestoreAppControl`, invoked from route-scoped `PopScope` widgets when the user attempts to navigate back while a control UI is active.
+  - Preserved default dismiss-on-back behavior for optional updates when `onBackAttempt` is `null`.
+
+### Fixed
+- Fixed `DefaultOptionalUpdateDialog` dismissal to pop from its owning `Navigator` (`Navigator.of(context).pop()`) instead of forcing `rootNavigator: true`.
+- Fixed `DefaultOptionalUpdateSnackBar` close button `tooltip` throwing `No Overlay widget found` when rendered above `Navigator` inside `MaterialApp.builder` without `navigatorKey`.
+
 ## 1.1.1
 
 ### Added

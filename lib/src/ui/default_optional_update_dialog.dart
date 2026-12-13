@@ -39,7 +39,7 @@ class DefaultOptionalUpdateDialog extends StatelessWidget {
   void _dismiss(BuildContext context) {
     final route = ModalRoute.of(context);
     if (route != null && route is PopupRoute) {
-      Navigator.of(context, rootNavigator: true).pop();
+      Navigator.of(context).pop();
     }
     onDismiss();
   }

@@ -115,7 +115,8 @@ FirestoreAppControl(
 | `optionalUpdateDelay` | `Duration?` | `null` | مدة تأخير اختيارية قبل عرض الـ Overlay (افتراضياً يظهر فوراً وبثبات دون الحاجة لأي تأخير). |
 | `autoShowOptionalUpdate` | `bool` | `true` | عرض نافذة التحديث الاختياري تلقائياً. عند ضبطها بـ `false` يمكنك استدعاؤها يدوياً بدالة `FirestoreAppControl.showOptionalUpdateDialog(context)`. |
 | `overrideVersion` | `String?` | `null` | إصدار مخصص لتجاوز قراءة إصدار التطبيق من النظام (مفيد جداً للتجربة والاختبار السريع). |
-| `navigatorKey` | `GlobalKey<NavigatorState>?` | `null` | مفتاح التنقل الخاص بالتطبيق لضمان فتح الـ Dialog في أي هيكل ملاحة متقدم. |
+| `navigatorKey` | `GlobalKey<NavigatorState>?` | `null` | مفتاح التنقل الخاص بالتطبيق لعرض واجهات الصيانة والتحديث كـ Route فعلي داخل الـ `Navigator` بدلاً من طبقة `Stack` خارجية. |
+| `onBackAttempt` | `AppControlBackAttemptCallback?` | `null` | دالة اختيارية تُستدعى عند محاولة الرجوع (زر الرجوع / الإيماءة) أثناء تفعيل الصيانة أو التحديث، وتتيح عرض نافذة تأكيد الخروج فوق واجهة الحزمة. |
 | `maintenanceDisplayMode` | `AppControlDisplayMode` | `AppControlDisplayMode.fullScreen` | نمط عرض الصيانة (سواءً الافتراضي أو المخصص): `fullScreen` (شاشة كاملة) أو `dialog` (نافذة منبثقة فوق المحتوى). كلاهما يمنع الرجوع أو الخروج عبر `PopScope`. |
 | `forceUpdateDisplayMode` | `AppControlDisplayMode` | `AppControlDisplayMode.fullScreen` | نمط عرض التحديث الإجباري (سواءً الافتراضي أو المخصص): `fullScreen` أو `dialog`. كلاهما يمنع الرجوع أو الخروج عبر `PopScope`. |
 | `optionalUpdateDisplayMode` | `OptionalUpdateDisplayMode` | `OptionalUpdateDisplayMode.dialog` | نمط عرض التحديث الاختياري (سواءً الافتراضي أو المخصص): `dialog` (نافذة منبثقة)، أو `snackBar` (شريط عائم غير مزعج بأسفل الشاشة)، أو `fullScreen`. |
@@ -172,7 +173,43 @@ FirestoreAppControl(
 )
 ```
 
-> **ملاحظة الأمان (PopScope Security):** في كل من وضع الصيانة والتحديث الإجباري (سواءً كشاشة كاملة أو كـ Dialog أو عبر custom builder)، يتم تفعيل `PopScope(canPop: false)` تلقائياً لمنع زر الرجوع في أندرويد وإيماءات السحب للخلف من تجاوز الحجب.
+> **ملاحظة الأمان (PopScope & Back Handling):** في كل من وضع الصيانة والتحديث الإجباري (سواءً كشاشة كاملة أو كـ Dialog أو عبر custom builder)، يتم تفعيل `PopScope(canPop: false)` تلقائياً لمنع زر الرجوع في أندرويد وإيماءات السحب للخلف من تجاوز الحجب. وعند تمرير `navigatorKey` المشترك مع `MaterialApp`، تُعرض الواجهات كـ Routes فعلية داخل الـ `Navigator` بحيث يعمل `onBackAttempt` وتظهر نوافذ التطبيق (مثل تأكيد الخروج) فوق شاشة الصيانة أو التحديث:
+
+```dart
+final navigatorKey = GlobalKey<NavigatorState>();
+
+MaterialApp(
+  navigatorKey: navigatorKey,
+  builder: (context, child) {
+    return FirestoreAppControl(
+      navigatorKey: navigatorKey,
+      onBackAttempt: (context, reason) {
+        if (reason == AppControlBackReason.maintenance ||
+            reason == AppControlBackReason.forceUpdate) {
+          showDialog<void>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('تأكيد الخروج'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('البقاء'),
+                ),
+                TextButton(
+                  onPressed: () => SystemNavigator.pop(),
+                  child: const Text('خروج'),
+                ),
+              ],
+            ),
+          );
+        }
+      },
+      child: child!,
+    );
+  },
+  home: const MyHomePage(),
+);
+```
 
 ---
 
