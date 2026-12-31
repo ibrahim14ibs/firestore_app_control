@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 1.4.0
+
+### Added
+- **Reusable Store Launcher (`AppStoreLauncher` & `FirestoreAppControl.openStore`)**:
+  - Added and exported `AppStoreLauncher.open(storeUrl, {mode = LaunchMode.externalApplication})` and the convenience wrapper `FirestoreAppControl.openStore(...)` for use inside custom update builders.
+  - Validates trimmed URLs for non-empty content, a valid scheme (allowing `https://`, `market://`, `itms-apps://`, etc.), and a non-empty host for `http`/`https` URLs.
+  - Logs launch outcomes via `AppControlLogger` and returns `Future<bool>` without imposing UI/SnackBar handling on callers.
+  - Added `AppStoreLauncher.debugLauncherOverride` (`@visibleForTesting`) and unit tests in `test/app_store_launcher_test.dart`.
+
+### Changed
+- Refactored all 5 default update UI components (`DefaultForceUpdateDialog`, `DefaultForceUpdateView`, `DefaultOptionalUpdateDialog`, `DefaultOptionalUpdateSnackBar`, `DefaultOptionalUpdateView`) to reuse `AppStoreLauncher.open(...)`, removing duplicated store-launch logic.
+
 ## 1.3.0
 
 ### Changed

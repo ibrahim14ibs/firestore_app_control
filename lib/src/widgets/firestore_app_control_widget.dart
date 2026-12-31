@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../controller/app_control_cubit.dart';
 import '../controller/app_control_state.dart';
 import '../data/firestore_config_data_source.dart';
@@ -14,6 +15,7 @@ import '../ui/default_optional_update_dialog.dart';
 import '../ui/default_optional_update_snackbar.dart';
 import '../ui/default_optional_update_view.dart';
 import '../utils/app_control_logger.dart';
+import '../utils/app_store_launcher.dart';
 
 /// Display mode for blocking application states (maintenance mode and force update).
 enum AppControlDisplayMode {
@@ -217,6 +219,17 @@ class FirestoreAppControl extends StatefulWidget {
       state._showOverlayManually();
     }
   }
+
+  /// Validates and opens [storeUrl] externally using [AppStoreLauncher.open].
+  ///
+  /// Returns `true` if the URL was launched successfully, or `false` if it was
+  /// empty, invalid, or launching failed. Useful inside custom
+  /// `forceUpdateBuilder` and `optionalUpdateBuilder` widgets.
+  static Future<bool> openStore(
+    String storeUrl, {
+    LaunchMode mode = LaunchMode.externalApplication,
+  }) =>
+      AppStoreLauncher.open(storeUrl, mode: mode);
 
   @override
   State<FirestoreAppControl> createState() => _FirestoreAppControlState();

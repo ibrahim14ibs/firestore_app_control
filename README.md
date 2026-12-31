@@ -112,6 +112,24 @@ FirestoreAppControl(
 )
 ```
 
+### فتح رابط المتجر من واجهة مخصصة (Reusable Store Launcher)
+
+بدلاً من إعادة كتابة منطق `url_launcher` والتحقق من الرابط والسجلات، يمكنك إعادة استخدام `FirestoreAppControl.openStore(...)` أو `AppStoreLauncher.open(...)` مباشرة داخل أي Custom Widget:
+
+```dart
+final launched = await FirestoreAppControl.openStore(platformConfig.storeUrl);
+// أو: await AppStoreLauncher.open(platformConfig.storeUrl);
+
+if (launched) {
+  onDismiss(); // في التحديث الاختياري فقط
+} else {
+  // اعرض رسالة الخطأ بالطريقة المناسبة لتطبيقك
+}
+```
+
+- تتحقق الدالة من أن الرابط غير فارغ ويمتلك `scheme` صالحاً (مثل `https://`, `market://`, `itms-apps://`) وأن روابط `http`/`https` تحتوي على `host`.
+- تسجّل التفاصيل عبر `AppControlLogger` وتُرجع `Future<bool>` بدون فرض أي UI (مثل `SnackBar`) على الواجهة المخصصة.
+
 ---
 
 ## جميع المعاملات والخيارات (Parameters Reference)

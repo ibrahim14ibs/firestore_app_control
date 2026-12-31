@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../models/app_config.dart';
-import '../utils/app_control_logger.dart';
+import '../utils/app_store_launcher.dart';
 
 class DefaultForceUpdateView extends StatefulWidget {
   final PlatformConfig platformConfig;
@@ -28,58 +27,28 @@ class _DefaultForceUpdateViewState extends State<DefaultForceUpdateView> {
   String? _errorMessage;
 
   Future<void> _openStore(bool isArabic) async {
-    final rawUrl = widget.platformConfig.storeUrl.trim();
-    final fallbackError = isArabic
-        ? 'تعذر فتح متجر التطبيقات'
-        : 'Unable to open app store';
-
-    if (rawUrl.isEmpty) {
-      AppControlLogger.warning('Cannot open store: storeUrl is empty.');
-      setState(() => _errorMessage = fallbackError);
-      return;
-    }
-
-    final uri = Uri.tryParse(rawUrl);
-    if (uri == null) {
-      AppControlLogger.warning('Cannot open store: invalid URI "$rawUrl".');
-      setState(() => _errorMessage = fallbackError);
-      return;
-    }
+    final errorMessage = widget.isOffline
+        ? (isArabic
+            ? 'يتطلب استخدام التطبيق تحديثه. تحقق من الاتصال بالإنترنت.'
+            : 'Update required. Please check your internet connection.')
+        : (isArabic
+            ? 'تعذر فتح متجر التطبيقات'
+            : 'Unable to open app store');
 
     setState(() {
       _isLaunching = true;
       _errorMessage = null;
     });
 
-    AppControlLogger.info('Launching store URL: "$rawUrl"...');
-    try {
-      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!launched && mounted) {
-        AppControlLogger.warning('launchUrl returned false for store URL: "$rawUrl".');
-        setState(() => _errorMessage = fallbackError);
-      } else {
-        AppControlLogger.info('Successfully launched store URL: "$rawUrl".');
+    final launched = await AppStoreLauncher.open(widget.platformConfig.storeUrl);
+    if (!mounted) return;
+
+    setState(() {
+      _isLaunching = false;
+      if (!launched) {
+        _errorMessage = errorMessage;
       }
-    } catch (e, stackTrace) {
-      AppControlLogger.error(
-        'Exception while launching store URL "$rawUrl": $e',
-        error: e,
-        stackTrace: stackTrace,
-      );
-      if (mounted) {
-        setState(() {
-          _errorMessage = widget.isOffline
-              ? (isArabic
-                  ? 'يتطلب استخدام التطبيق تحديثه. تحقق من الاتصال بالإنترنت.'
-                  : 'Update required. Please check your internet connection.')
-              : fallbackError;
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLaunching = false);
-      }
-    }
+    });
   }
 
   @override
