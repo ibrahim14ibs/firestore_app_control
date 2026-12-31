@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## 1.3.0
+
+### Changed
+- **SDK & Environment**:
+  - Raised minimum Dart SDK constraint from `^3.10.4` to `^3.13.7` (tested with Flutter `3.47.9` / Dart `3.13.7`).
+  - Added `.fvmrc` pinning Flutter `3.47.9` and added `.fvm/` to `.gitignore`.
+- **Dependencies**:
+  - Widened `cloud_firestore` constraint from `">=5.0.0 <7.0.0"` to `">=5.0.0 <8.0.0"` (resolved to `7.3.0`, transitive `firebase_core 5.3.0`).
+  - Widened `equatable` constraint from `">=2.0.0 <3.0.0"` to `">=2.0.0 <4.0.0"` (resolved to `3.0.0`).
+  - Upgraded `flutter_bloc` (`9.1.2`), `url_launcher` (`6.3.3`), `bloc_test` (`10.0.1`), and transitive dependencies.
+- **Example App (`example/`)**:
+  - Raised Dart SDK constraint to `^3.13.7` and widened `firebase_core` to `">=3.0.0 <6.0.0"` and `cloud_firestore` to `">=5.0.0 <8.0.0"`.
+  - Updated `example/analysis_options.yaml` exclusions, Android `gradle.properties` migrator flags, and regenerated desktop plugin registrants.
+
+### Documentation
+- Added a Requirements section to `README.md` noting Dart `^3.13.7`, Flutter `>=3.24.0`, and `cloud_firestore 7.x` native requirements.
+- Fixed the `example/` link in `README.md` to use a relative path instead of a local file URI.
+
 ## 1.2.0
 
 ### Added

@@ -18,6 +18,16 @@ A plug-and-play Flutter package for remote application control (Maintenance Mode
 
 ---
 
+## المتطلبات (Requirements)
+
+- **Dart SDK**: `^3.13.7` (تم الاختبار مع Flutter `3.47.9`)
+- **Flutter**: `>=3.24.0`
+- **Dependencies**: `cloud_firestore >=5.0.0 <8.0.0`, `equatable >=2.0.0 <4.0.0`, `package_info_plus >=8.0.0 <12.0.0`, `url_launcher >=6.0.0 <7.0.0`, `flutter_bloc >=8.0.0 <10.0.0`
+
+> **ملاحظة:** عند استخدام `cloud_firestore 7.x` (`firebase_core 5.x`)، تأكد من تحديث الحد الأدنى لإعدادات المنصات الأصلية (Firebase Apple SDK 13 / macOS 11+ و Android Firebase BoM 35).
+
+---
+
 ## التثبيت (Installation)
 
 ```yaml
@@ -243,7 +253,7 @@ MaterialApp(
 
 ## تطبيق المعاينة التفاعلي (Interactive Example App)
 
-تحتوي الحزمة على تطبيق تجريبي متكامل وعملي داخل مجلد [`example/`](file:///Users/ebrahim/Desktop/flutter_packages/firestore_app_control/example) متصل بمشروع فايربيس **Firebase App Control** (`fir-app-control-ff3e2`):
+تحتوي الحزمة على تطبيق تجريبي متكامل وعملي داخل مجلد [`example/`](example) متصل بمشروع فايربيس **Firebase App Control** (`fir-app-control-ff3e2`):
 
 - **لوحة تحكم مباشرة (Live Firestore Presets)**: إرسال حالات الصيانة والتحديث الإجباري والاختياري مباشرة إلى Firestore بنقرة زر لمشاهدة الاستجابة اللحظية (Real-time).
 - **محاكي الإصدارات (App Version Simulator)**: اختبار سلوك مقارنة الإصدارات (`1.0.0`, `1.5.0`, `2.0.0`) فوراً.

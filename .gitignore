@@ -34,3 +34,6 @@ app.*.symbols
 
 # Analyzers related
 /analysis_benchmark.json
+
+# FVM Version Cache
+.fvm/
